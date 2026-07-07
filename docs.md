@@ -53,6 +53,7 @@ There are two parts to configure the plugin:
 | `GIT_EMAIL`                  | _none_                 | The email to use for git commits                  |
 | `RELEASE_BRANCH`             | CI_REPO_DEFAULT_BRANCH | The branch used to merge the changelog to         |
 | `PULL_REQUEST_BRANCH_PREFIX` | `next-release/`        | The prefix used for release pull-request branches |
+| `TAG_PREFIX`                 | _none_                 | Prefix applied to every tag this instance reads/writes — lets multiple instances (or this tool plus unrelated tooling) coexist in one repo, each owning a distinct tag namespace. E.g. `my-package-` |
 | `DEBUG`                      | `false`                | Enable debug logging                              |
 | `RELEASE_PREFIX`             | 🎉 Release             | Prefix of the PR title                            |
 
