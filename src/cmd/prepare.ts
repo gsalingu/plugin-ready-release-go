@@ -62,7 +62,8 @@ export async function prepare(cmdCtx: CommandContext) {
     }
   }
 
-  const tag = useVersionPrefixV && !nextVersion.startsWith('v') ? `v${nextVersion}` : nextVersion;
+  const versionPart = useVersionPrefixV && !nextVersion.startsWith('v') ? `v${nextVersion}` : nextVersion;
+  const tag = `${config.ci.tagPrefix}${versionPart}`;
 
   let oldChangelog = '';
   if (await fs.stat('CHANGELOG.md').catch(() => false)) {

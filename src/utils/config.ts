@@ -15,6 +15,14 @@ const ciConfig = {
   repoOwner: process.env.CI_REPO_OWNER,
   repoName: process.env.CI_REPO_NAME,
   pullRequestBranchPrefix: process.env.PLUGIN_PULL_REQUEST_BRANCH_PREFIX || 'next-release/',
+  // Namespaces this package's tag/release lineage within a monorepo that has
+  // other, independent tag lineages (e.g. an impl bare-semver axis, or other
+  // packages each running their own ready-release-go instance). Applied as a
+  // literal prefix on the git tag (before any 'v' version-prefix) and used to
+  // filter `git tag --list` when resolving the latest release, so this
+  // instance never reads or writes a tag outside its own namespace. Empty
+  // string preserves today's single-lineage-per-repo behavior exactly.
+  tagPrefix: process.env.PLUGIN_TAG_PREFIX || '',
   debug: process.env.PLUGIN_DEBUG === 'true',
   releasePrefix: process.env.PLUGIN_RELEASE_PREFIX || '🎉 Release',
   includeContributors: process.env.PLUGIN_INCLUDE_CONTRIBUTORS !== 'false',

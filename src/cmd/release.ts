@@ -30,7 +30,8 @@ export async function release({
     throw new Error('Missing repoOwner or repoName');
   }
 
-  const tag = useVersionPrefixV && !nextVersion.startsWith('v') ? `v${nextVersion}` : nextVersion;
+  const versionPart = useVersionPrefixV && !nextVersion.startsWith('v') ? `v${nextVersion}` : nextVersion;
+  const tag = `${config.ci.tagPrefix}${versionPart}`;
 
   const newChangelogSection = getChangeLogSection(
     nextVersion,

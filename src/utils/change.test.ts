@@ -73,6 +73,7 @@ const config: Config = {
     forgeToken: '123',
     forgeURL: '',
     pullRequestBranchPrefix: 'next-release/',
+    tagPrefix: '',
     isCI: true,
     debug: false,
     releasePrefix: '🎉 Release',

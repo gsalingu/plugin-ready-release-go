@@ -12,6 +12,15 @@ import { getReleaseOptions } from './utils/pr';
 import { Forge } from './forges/forge';
 import { PRLabelAnalyser } from './utils/analyser/pr_labels';
 
+/** Tags belonging to this instance's namespace, with the prefix stripped so
+ * downstream semver parsing sees a bare version string. Empty tagPrefix
+ * (the default) means every tag belongs, unchanged — preserves today's
+ * single-lineage-per-repo behavior exactly. */
+function ownTagVersions(allTags: string[], tagPrefix: string): string[] {
+  if (!tagPrefix) return allTags;
+  return allTags.filter((t) => t.startsWith(tagPrefix)).map((t) => t.slice(tagPrefix.length));
+}
+
 function isReleaseCommit(config: Config): boolean {
   if (!config.ci.commitMessage) return false;
 
@@ -104,23 +113,26 @@ export async function run({ git, forge, config }: { git: SimpleGit; forge: Forge
 
   console.log('# Should next version be a release candidate:', c.green(shouldBeRC ? 'yes' : 'no'));
 
+  const { tagPrefix } = config.ci;
   const tags = await git.tags(['--sort=-creatordate']);
-  let latestTag = config.user.getLatestTag ? await config.user.getLatestTag(hookCtx) : tags.latest;
+  const ownVersions = ownTagVersions(tags.all, tagPrefix);
+  let latestTag = config.user.getLatestTag ? await config.user.getLatestTag(hookCtx) : undefined;
 
-  if (tags.all.length > 0 && !config.user.getLatestTag) {
-    const sortedTags = semver.rsort(tags.all.filter((tag) => semver.valid(tag)));
-    latestTag = sortedTags[0];
+  if (ownVersions.length > 0 && !config.user.getLatestTag) {
+    const sortedVersions = semver.rsort(ownVersions.filter((v) => semver.valid(v)));
+    latestTag = sortedVersions[0] ? `${tagPrefix}${sortedVersions[0]}` : undefined;
   }
 
-  latestTag = latestTag || '0.0.0';
+  latestTag = latestTag || `${tagPrefix}0.0.0`;
   if (latestTag) {
     console.log('# Lastest tag is:', c.green(latestTag));
   } else {
     console.log(`# No tags found. Starting with first tag: ${c.green(latestTag)}`);
   }
 
+  const isFirstRelease = latestTag === `${tagPrefix}0.0.0`;
   let unTaggedCommits = await git.log(
-    latestTag === '0.0.0'
+    isFirstRelease
       ? [releaseBranch] // use all commits of release branch if first release
       : {
           from: latestTag,
@@ -131,13 +143,14 @@ export async function run({ git, forge, config }: { git: SimpleGit; forge: Forge
 
   // if the latest tag is an RC and the next version should be the actual release,
   // we need to include all commits since the last non RC version and the release branch
-  if (semver.prerelease(latestTag) !== null && !shouldBeRC) {
-    const latestNonRCTags = tags.all
-      .filter((t) => semver.valid(t) && semver.prerelease(t) === null)
+  const latestTagVersion = latestTag.slice(tagPrefix.length);
+  if (semver.prerelease(latestTagVersion) !== null && !shouldBeRC) {
+    const latestNonRCVersions = ownVersions
+      .filter((v) => semver.valid(v) && semver.prerelease(v) === null)
       .sort(semver.rcompare);
 
-    if (latestNonRCTags.length > 0) {
-      const firstNonRCTag = latestNonRCTags[0];
+    if (latestNonRCVersions.length > 0) {
+      const firstNonRCTag = `${tagPrefix}${latestNonRCVersions[0]}`;
       console.log('# Adding commits since last none rc tag:', c.green(firstNonRCTag), 'and', c.green(releaseBranch));
 
       unTaggedCommits = await git.log({
@@ -156,8 +169,8 @@ export async function run({ git, forge, config }: { git: SimpleGit; forge: Forge
   console.log('# Found', c.green(unTaggedCommits.total), 'untagged commits');
 
   const useVersionPrefixV =
-    config.user.useVersionPrefixV === undefined ? latestTag.startsWith('v') : config.user.useVersionPrefixV;
-  const latestVersion = latestTag.replace(/^v/, '');
+    config.user.useVersionPrefixV === undefined ? latestTagVersion.startsWith('v') : config.user.useVersionPrefixV;
+  const latestVersion = latestTagVersion.replace(/^v/, '');
 
   // TODO: support additional analysers
   const analyser = new PRLabelAnalyser(forge, config);
